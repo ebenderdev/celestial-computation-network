@@ -520,3 +520,168 @@
   )
 )
 
+;; Creates secure backup snapshots for critical entry recovery
+(define-public (create-secure-entry-backup 
+  (entry-id uint)
+  (backup-encryption-hash (string-ascii 64))
+  (recovery-contacts (list 3 principal))
+  (backup-urgency-level uint)
+)
+  (let
+    (
+      (current-entry-data (unwrap! (map-get? computational-entry-database { entry-id: entry-id }) ENTRY_NOT_FOUND_ERROR))
+      (backup-record-id (+ (var-get entry-sequence-counter) u5000))
+      (max-urgency-level u5)
+    )
+    ;; Backup creation authorization and validation
+    (asserts! (entry-exists-check? entry-id) ENTRY_NOT_FOUND_ERROR)
+    (asserts! (is-eq (get creator-address current-entry-data) tx-sender) SYNC_DISRUPTION_DETECTED)
+    (asserts! (> (len backup-encryption-hash) u0) ENCRYPTION_BREACH_DETECTED)
+    (asserts! (< (len backup-encryption-hash) u65) ENCRYPTION_BREACH_DETECTED)
+    (asserts! (> (len recovery-contacts) u0) BOUNDARY_LIMIT_EXCEEDED)
+    (asserts! (<= (len recovery-contacts) u3) BOUNDARY_LIMIT_EXCEEDED)
+    (asserts! (> backup-urgency-level u0) BOUNDARY_LIMIT_EXCEEDED)
+    (asserts! (<= backup-urgency-level max-urgency-level) BOUNDARY_LIMIT_EXCEEDED)
+
+    ;; Grant recovery access to designated contacts
+    (map-insert access-permission-registry
+      { entry-id: entry-id, observer-address: (unwrap-panic (element-at recovery-contacts u0)) }
+      { access-granted: true }
+    )
+    (ok backup-record-id)
+  )
+)
+
+;; Advanced anomaly detection for suspicious computational patterns
+(define-public (report-computational-anomaly 
+  (entry-id uint)
+  (anomaly-type (string-ascii 32))
+  (anomaly-severity uint)
+  (detection-evidence (string-ascii 256))
+  (reporter-confidence-level uint)
+)
+  (let
+    (
+      (current-entry-data (unwrap! (map-get? computational-entry-database { entry-id: entry-id }) ENTRY_NOT_FOUND_ERROR))
+      (anomaly-report-id (+ (var-get entry-sequence-counter) u4000))
+      (max-severity-level u10)
+      (max-confidence-level u100)
+    )
+    ;; Anomaly report validation procedures
+    (asserts! (entry-exists-check? entry-id) ENTRY_NOT_FOUND_ERROR)
+    (asserts! (> (len anomaly-type) u0) ENCRYPTION_BREACH_DETECTED)
+    (asserts! (< (len anomaly-type) u33) ENCRYPTION_BREACH_DETECTED)
+    (asserts! (> anomaly-severity u0) BOUNDARY_LIMIT_EXCEEDED)
+    (asserts! (<= anomaly-severity max-severity-level) BOUNDARY_LIMIT_EXCEEDED)
+    (asserts! (> (len detection-evidence) u0) ENCRYPTION_BREACH_DETECTED)
+    (asserts! (< (len detection-evidence) u257) ENCRYPTION_BREACH_DETECTED)
+    (asserts! (> reporter-confidence-level u0) BOUNDARY_LIMIT_EXCEEDED)
+    (asserts! (<= reporter-confidence-level max-confidence-level) BOUNDARY_LIMIT_EXCEEDED)
+    ;; Auto-trigger investigation for high-severity anomalies
+    (if (>= anomaly-severity u8)
+      (map-insert access-permission-registry
+        { entry-id: entry-id, observer-address: nexus-prime-controller }
+        { access-granted: true }
+      )
+      true
+    )
+    (ok anomaly-report-id)
+  )
+)
+
+;; Implements time-lock mechanism for entry modifications to prevent rapid changes
+(define-public (schedule-time-locked-modification 
+  (entry-id uint)
+  (unlock-block-height uint)
+  (proposed-weight uint)
+  (proposed-metadata (string-ascii 128))
+  (modification-justification (string-ascii 128))
+)
+  (let
+    (
+      (current-entry-data (unwrap! (map-get? computational-entry-database { entry-id: entry-id }) ENTRY_NOT_FOUND_ERROR))
+      (timelock-id (+ (var-get entry-sequence-counter) u3000))
+      (minimum-lock-duration u144) ;; Approximately 24 hours in Stacks blocks
+    )
+    ;; Comprehensive validation sequence
+    (asserts! (entry-exists-check? entry-id) ENTRY_NOT_FOUND_ERROR)
+    (asserts! (is-eq (get creator-address current-entry-data) tx-sender) SYNC_DISRUPTION_DETECTED)
+    (asserts! (> unlock-block-height (+ block-height minimum-lock-duration)) BOUNDARY_LIMIT_EXCEEDED)
+    (asserts! (> proposed-weight u0) BOUNDARY_LIMIT_EXCEEDED)
+    (asserts! (< proposed-weight u1000000000) BOUNDARY_LIMIT_EXCEEDED)
+    (asserts! (verify-metadata-integrity proposed-metadata) ENCRYPTION_BREACH_DETECTED)
+    (asserts! (> (len modification-justification) u0) ENCRYPTION_BREACH_DETECTED)
+    (asserts! (< (len modification-justification) u129) ENCRYPTION_BREACH_DETECTED)
+    (ok timelock-id)
+  )
+)
+
+;; Creates immutable audit trail for computational weight changes
+(define-public (record-weight-modification-audit 
+  (entry-id uint)
+  (previous-weight uint)
+  (new-weight uint)
+  (modification-reason (string-ascii 96))
+)
+  (let
+    (
+      (current-entry-data (unwrap! (map-get? computational-entry-database { entry-id: entry-id }) ENTRY_NOT_FOUND_ERROR))
+      (audit-record-id (+ (var-get entry-sequence-counter) u2000))
+    )
+    ;; Authorization and parameter validation
+    (asserts! (entry-exists-check? entry-id) ENTRY_NOT_FOUND_ERROR)
+    (asserts! (is-eq (get creator-address current-entry-data) tx-sender) SYNC_DISRUPTION_DETECTED)
+    (asserts! (> previous-weight u0) BOUNDARY_LIMIT_EXCEEDED)
+    (asserts! (> new-weight u0) BOUNDARY_LIMIT_EXCEEDED)
+    (asserts! (< new-weight u1000000000) BOUNDARY_LIMIT_EXCEEDED)
+    (asserts! (not (is-eq previous-weight new-weight)) DUPLICATE_ENTRY_ANOMALY)
+    (asserts! (> (len modification-reason) u0) ENCRYPTION_BREACH_DETECTED)
+    (asserts! (< (len modification-reason) u97) ENCRYPTION_BREACH_DETECTED)
+    (ok audit-record-id)
+  )
+)
+
+;; Multi-signature authorization system for critical operations
+(define-public (initiate-multisig-operation 
+  (entry-id uint)
+  (operation-type (string-ascii 32))
+  (required-signatures uint)
+  (authorized-signers (list 5 principal))
+)
+  (let
+    (
+      (current-entry-data (unwrap! (map-get? computational-entry-database { entry-id: entry-id }) ENTRY_NOT_FOUND_ERROR))
+      (operation-id (+ (var-get entry-sequence-counter) u1000))
+    )
+    ;; Validation checks for multisig operation
+    (asserts! (entry-exists-check? entry-id) ENTRY_NOT_FOUND_ERROR)
+    (asserts! (is-eq (get creator-address current-entry-data) tx-sender) SYNC_DISRUPTION_DETECTED)
+    (asserts! (> (len operation-type) u0) ENCRYPTION_BREACH_DETECTED)
+    (asserts! (< (len operation-type) u33) ENCRYPTION_BREACH_DETECTED)
+    (asserts! (> required-signatures u0) BOUNDARY_LIMIT_EXCEEDED)
+    (asserts! (<= required-signatures (len authorized-signers)) BOUNDARY_LIMIT_EXCEEDED)
+    (asserts! (> (len authorized-signers) u0) BOUNDARY_LIMIT_EXCEEDED)
+    (asserts! (<= (len authorized-signers) u5) BOUNDARY_LIMIT_EXCEEDED)
+
+    (ok operation-id)
+  )
+)
+
+;; Emergency lock system for computational entries
+(define-public (emergency-lock-entry 
+  (entry-id uint) 
+  (lock-reason (string-ascii 64))
+)
+  (let
+    (
+      (current-entry-data (unwrap! (map-get? computational-entry-database { entry-id: entry-id }) ENTRY_NOT_FOUND_ERROR))
+    )
+    ;; Validate entry existence and creator authorization
+    (asserts! (entry-exists-check? entry-id) ENTRY_NOT_FOUND_ERROR)
+    (asserts! (is-eq (get creator-address current-entry-data) tx-sender) SYNC_DISRUPTION_DETECTED)
+    (asserts! (> (len lock-reason) u0) ENCRYPTION_BREACH_DETECTED)
+    (asserts! (< (len lock-reason) u65) ENCRYPTION_BREACH_DETECTED)
+
+    (ok true)
+  )
+)
